@@ -1,8 +1,22 @@
 """Pruebas del avance inicial."""
 
 import unittest
+from datetime import date
 
-from src.repositorio_academico import Administrador, Curso, Estudiante, Recurso, RepositorioAcademico, Usuario
+from src.repositorio_academico import (
+    AccionModeracion,
+    Administrador,
+    Categoria,
+    Curso,
+    Estudiante,
+    FiltroBusqueda,
+    PeriodoAcademico,
+    Perfil,
+    Recurso,
+    RepositorioAcademico,
+    TipoRecurso,
+    Usuario,
+)
 
 
 class PruebasDeUsuarios(unittest.TestCase):
@@ -30,6 +44,12 @@ class PruebasDeUsuarios(unittest.TestCase):
         administrador.bloquear_usuario(self.estudiante)
         self.assertFalse(self.estudiante.activo)
         self.assertFalse(self.estudiante.autenticar("secreta"))
+
+    def test_perfil_se_asigna_al_estudiante(self):
+        perfil = Perfil("P001", self.estudiante, "Ana", "Quispe", "Estudiante de Sistemas")
+
+        self.assertIs(self.estudiante.perfil, perfil)
+        self.assertEqual(perfil.ver_perfil()["nombres"], "Ana")
 
 
 class PruebasDeRecursos(unittest.TestCase):
@@ -76,6 +96,45 @@ class PruebasDeRecursos(unittest.TestCase):
 
         self.assertEqual(self.repositorio.buscar_recursos(codigo_curso="IS-282"), [recurso])
         self.assertEqual(self.repositorio.buscar_recursos(codigo_curso="IS-999"), [])
+
+    def test_filtra_por_periodo_y_tipo_de_recurso(self):
+        periodo = PeriodoAcademico("2026-II", date(2026, 9, 7), date(2026, 12, 26))
+        tipo = TipoRecurso("TIP001", "Código", [".py", ".zip"])
+        self.repositorio.registrar_periodo_academico(periodo)
+        self.repositorio.registrar_tipo_recurso(tipo)
+        recurso = Recurso(
+            "R001",
+            "Guía de herencia",
+            "Ejemplo básico de herencia simple.",
+            self.estudiante,
+            self.curso,
+            "Código",
+            "herencia.py",
+            1,
+            periodo,
+            tipo,
+        )
+        self.repositorio.publicar_recurso(recurso)
+
+        filtro = FiltroBusqueda("herencia", "IS-282", "2026-II", "Código")
+        self.assertEqual(self.repositorio.filtrar_recursos(filtro), [recurso])
+
+    def test_categoria_y_moderacion_ocultan_el_recurso_y_notifican(self):
+        recurso = self.crear_recurso()
+        self.repositorio.publicar_recurso(recurso)
+        categoria = Categoria("CAT001", "Apuntes", "Material de estudio")
+        self.repositorio.registrar_categoria(categoria)
+        categoria.agregar_recurso(recurso)
+
+        administrador = Administrador("A001", "ADM01", "admin@unsch.edu.pe", "clave-admin")
+        self.repositorio.registrar_usuario(administrador)
+        administrador.autenticar("clave-admin")
+        accion = AccionModeracion("MOD001", administrador, recurso, "Archivo duplicado")
+
+        self.assertTrue(self.repositorio.registrar_accion_moderacion(accion))
+        self.assertFalse(recurso.visible)
+        self.assertEqual(recurso.categorias, (categoria,))
+        self.assertIn("Archivo duplicado", self.estudiante.notificaciones[0])
 
 
 if __name__ == "__main__":

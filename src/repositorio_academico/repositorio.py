@@ -9,6 +9,10 @@ class RepositorioAcademico:
         self._usuarios = []
         self._cursos = []
         self._recursos = []
+        self._periodos_academicos = []
+        self._tipos_recurso = []
+        self._categorias = []
+        self._acciones_moderacion = []
 
     @property
     def usuarios(self):
@@ -21,6 +25,22 @@ class RepositorioAcademico:
     @property
     def recursos(self):
         return tuple(self._recursos)
+
+    @property
+    def periodos_academicos(self):
+        return tuple(self._periodos_academicos)
+
+    @property
+    def tipos_recurso(self):
+        return tuple(self._tipos_recurso)
+
+    @property
+    def categorias(self):
+        return tuple(self._categorias)
+
+    @property
+    def acciones_moderacion(self):
+        return tuple(self._acciones_moderacion)
 
     def registrar_usuario(self, usuario):
         if not usuario.tiene_correo_institucional() or self.buscar_usuario(usuario.usuario_id):
@@ -54,6 +74,42 @@ class RepositorioAcademico:
                 return curso
         return None
 
+    def registrar_periodo_academico(self, periodo):
+        if not periodo.es_valido() or self.buscar_periodo_academico(periodo.codigo):
+            return False
+        self._periodos_academicos.append(periodo)
+        return True
+
+    def buscar_periodo_academico(self, codigo):
+        for periodo in self._periodos_academicos:
+            if periodo.codigo == codigo.upper():
+                return periodo
+        return None
+
+    def registrar_tipo_recurso(self, tipo_recurso):
+        if not tipo_recurso.nombre or self.buscar_tipo_recurso(tipo_recurso.nombre):
+            return False
+        self._tipos_recurso.append(tipo_recurso)
+        return True
+
+    def buscar_tipo_recurso(self, nombre):
+        for tipo_recurso in self._tipos_recurso:
+            if tipo_recurso.nombre.lower() == nombre.lower():
+                return tipo_recurso
+        return None
+
+    def registrar_categoria(self, categoria):
+        if not categoria.nombre or self.buscar_categoria(categoria.nombre):
+            return False
+        self._categorias.append(categoria)
+        return True
+
+    def buscar_categoria(self, nombre):
+        for categoria in self._categorias:
+            if categoria.nombre.lower() == nombre.lower():
+                return categoria
+        return None
+
     def publicar_recurso(self, recurso):
         """Publica solo recursos de estudiantes registrados y cursos existentes."""
         autor_registrado = self.buscar_usuario(recurso.autor.usuario_id) is recurso.autor
@@ -80,3 +136,12 @@ class RepositorioAcademico:
                 resultados.append(recurso)
 
         return resultados
+
+    def filtrar_recursos(self, filtro):
+        return filtro.aplicar(self._recursos)
+
+    def registrar_accion_moderacion(self, accion):
+        if accion.registrar():
+            self._acciones_moderacion.append(accion)
+            return True
+        return False

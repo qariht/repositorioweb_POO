@@ -1,11 +1,10 @@
-"""Punto de entrada del Repositorio Web Académico en modo consola."""
+"""Punto de entrada de la demostración web local del Repositorio Académico."""
 
-from src.repositorio_academico import AplicacionConsola, RepositorioAcademico
+from src.repositorio_academico import iniciar_servidor
 
 
 def main():
-    repositorio = RepositorioAcademico("Repositorio Web Académico UNSCH")
-    AplicacionConsola(repositorio).iniciar()
+    iniciar_servidor()
 
 
 if __name__ == "__main__":

@@ -1,6 +1,8 @@
 """Clases de usuario del sistema."""
 
 import hashlib
+import hmac
+import os
 
 
 class Usuario:
@@ -14,10 +16,26 @@ class Usuario:
         self._correo = correo.strip().lower()
         self.__contrasena_hash = self._generar_hash(contrasena)
         self._activo = True
+        self._sesion_iniciada = False
+        self._notificaciones = []
 
     @staticmethod
     def _generar_hash(contrasena):
-        return hashlib.sha256(contrasena.encode("utf-8")).hexdigest()
+        """Genera un hash con sal; la contraseña nunca se guarda como texto."""
+        sal = os.urandom(16)
+        resumen = hashlib.pbkdf2_hmac("sha256", contrasena.encode("utf-8"), sal, 200_000)
+        return f"{sal.hex()}${resumen.hex()}"
+
+    @staticmethod
+    def _verificar_contrasena(contrasena, contrasena_hash):
+        try:
+            sal_hex, resumen_hex = contrasena_hash.split("$")
+            resumen = hashlib.pbkdf2_hmac(
+                "sha256", contrasena.encode("utf-8"), bytes.fromhex(sal_hex), 200_000
+            )
+            return hmac.compare_digest(resumen, bytes.fromhex(resumen_hex))
+        except (TypeError, ValueError):
+            return False
 
     @property
     def correo(self):
@@ -27,15 +45,40 @@ class Usuario:
     def activo(self):
         return self._activo
 
+    @property
+    def sesion_iniciada(self):
+        return self._sesion_iniciada
+
+    @property
+    def notificaciones(self):
+        return tuple(self._notificaciones)
+
     def tiene_correo_institucional(self):
         return self._correo.endswith(self.DOMINIO_INSTITUCIONAL)
 
     def autenticar(self, contrasena):
         """Comprueba la clave sin exponer su valor original."""
-        return self._activo and self.__contrasena_hash == self._generar_hash(contrasena)
+        self._sesion_iniciada = self._activo and self._verificar_contrasena(
+            contrasena, self.__contrasena_hash
+        )
+        return self._sesion_iniciada
+
+    def cerrar_sesion(self):
+        self._sesion_iniciada = False
+
+    def solicitar_restablecimiento(self):
+        """Representa la solicitud; el envío de correo se implementará después."""
+        if not self._activo:
+            return False
+        self.cerrar_sesion()
+        return True
 
     def bloquear(self):
         self._activo = False
+        self.cerrar_sesion()
+
+    def recibir_notificacion(self, mensaje):
+        self._notificaciones.append(mensaje)
 
     def obtener_rol(self):
         return "Usuario"
@@ -50,6 +93,7 @@ class Estudiante(Usuario):
         self.semestre = semestre
         self._cursos_aprobados = []
         self._recursos_publicados = []
+        self._perfil = None
 
     @property
     def cursos_aprobados(self):
@@ -59,6 +103,10 @@ class Estudiante(Usuario):
     def recursos_publicados(self):
         return tuple(self._recursos_publicados)
 
+    @property
+    def perfil(self):
+        return self._perfil
+
     def agregar_curso_aprobado(self, codigo_curso):
         if codigo_curso not in self._cursos_aprobados:
             self._cursos_aprobados.append(codigo_curso)
@@ -67,6 +115,9 @@ class Estudiante(Usuario):
 
     def registrar_recurso(self, recurso):
         self._recursos_publicados.append(recurso)
+
+    def asignar_perfil(self, perfil):
+        self._perfil = perfil
 
     def obtener_rol(self):
         return "Estudiante"

@@ -1,7 +1,14 @@
 """Interfaz de consola para demostrar el modelo orientado a objetos."""
 
+from datetime import date
+
+from .accion_moderacion import AccionModeracion
+from .categoria import Categoria
 from .curso import Curso
+from .filtro_busqueda import FiltroBusqueda
+from .periodo_academico import PeriodoAcademico
 from .recurso import Recurso
+from .tipo_recurso import TipoRecurso
 from .usuario import Administrador, Estudiante
 
 
@@ -27,10 +34,27 @@ class AplicacionConsola:
             )
             self.repositorio.registrar_usuario(administrador)
 
+        if not self.repositorio.buscar_periodo_academico("2026-II"):
+            self.repositorio.registrar_periodo_academico(
+                PeriodoAcademico("2026-II", date(2026, 9, 7), date(2026, 12, 26))
+            )
+
+        tipos_iniciales = {
+            "Código": (".py", ".zip"),
+            "Reporte": (".pdf", ".tex", ".zip"),
+            "Examen": (".pdf", ".zip"),
+        }
+        for nombre, extensiones in tipos_iniciales.items():
+            if not self.repositorio.buscar_tipo_recurso(nombre):
+                self.repositorio.registrar_tipo_recurso(TipoRecurso(nombre.upper(), nombre, extensiones))
+
+        if not self.repositorio.buscar_categoria("Apuntes"):
+            self.repositorio.registrar_categoria(Categoria("CAT001", "Apuntes", "Material de estudio"))
+
     def iniciar(self):
         self.cargar_datos_iniciales()
         self.salida(f"\n=== {self.repositorio.nombre} ===")
-        self.salida("Avance 2: gestión interactiva por consola.")
+        self.salida("Avance 3: organización académica y moderación.")
 
         opcion = ""
         while opcion != "4":
@@ -42,7 +66,7 @@ class AplicacionConsola:
             elif opcion == "2":
                 self.iniciar_sesion()
             elif opcion == "3":
-                self.mostrar_recursos(self.repositorio.recursos)
+                self.mostrar_recursos(tuple(recurso for recurso in self.repositorio.recursos if recurso.visible))
             elif opcion == "4":
                 self.salida("Gracias por usar el repositorio académico.")
             else:
@@ -107,15 +131,19 @@ class AplicacionConsola:
             elif opcion != "4":
                 self.salida("Opción no válida.")
 
+        estudiante.cerrar_sesion()
+
     def menu_administrador(self, administrador):
         opcion = ""
-        while opcion != "5":
+        while opcion != "7":
             self.salida("\n--- Menú de administrador ---")
             self.salida("1. Registrar curso")
             self.salida("2. Ver usuarios")
             self.salida("3. Bloquear usuario")
             self.salida("4. Ver recursos publicados")
-            self.salida("5. Cerrar sesión")
+            self.salida("5. Registrar categoría")
+            self.salida("6. Moderar recurso")
+            self.salida("7. Cerrar sesión")
             opcion = self.entrada("Seleccione una opción: ").strip()
 
             if opcion == "1":
@@ -125,9 +153,15 @@ class AplicacionConsola:
             elif opcion == "3":
                 self.bloquear_usuario(administrador)
             elif opcion == "4":
-                self.mostrar_recursos(self.repositorio.recursos)
-            elif opcion != "5":
+                self.mostrar_recursos(tuple(recurso for recurso in self.repositorio.recursos if recurso.visible))
+            elif opcion == "5":
+                self.registrar_categoria()
+            elif opcion == "6":
+                self.moderar_recurso(administrador)
+            elif opcion != "7":
                 self.salida("Opción no válida.")
+
+        administrador.cerrar_sesion()
 
     def registrar_curso(self):
         self.salida("\n--- Registro de curso ---")
@@ -151,6 +185,30 @@ class AplicacionConsola:
             administrador.bloquear_usuario(usuario)
             self.salida(f"Usuario {usuario.usuario_id} bloqueado correctamente.")
 
+    def registrar_categoria(self):
+        self.salida("\n--- Registro de categoría ---")
+        nombre = self.entrada("Nombre de categoría: ").strip()
+        descripcion = self.entrada("Descripción: ").strip()
+        categoria_id = f"CAT-{len(self.repositorio.categorias) + 1:03d}"
+        if nombre and self.repositorio.registrar_categoria(Categoria(categoria_id, nombre, descripcion)):
+            self.salida("Categoría registrada correctamente.")
+        else:
+            self.salida("No se pudo registrar. El nombre debe ser único.")
+
+    def moderar_recurso(self, administrador):
+        recurso_id = self.entrada("Identificador del recurso que desea ocultar: ").strip()
+        recurso = next((item for item in self.repositorio.recursos if item.recurso_id == recurso_id), None)
+        if not recurso:
+            self.salida("Recurso no encontrado.")
+            return
+        motivo = self.entrada("Motivo de moderación: ").strip()
+        accion_id = f"MOD-{len(self.repositorio.acciones_moderacion) + 1:03d}"
+        accion = AccionModeracion(accion_id, administrador, recurso, motivo)
+        if self.repositorio.registrar_accion_moderacion(accion):
+            self.salida("Recurso ocultado y autor notificado.")
+        else:
+            self.salida("No se pudo registrar la acción de moderación.")
+
     def publicar_recurso(self, estudiante):
         self.salida("\n--- Publicación de recurso ---")
         titulo = self.entrada("Título: ").strip()
@@ -172,6 +230,8 @@ class AplicacionConsola:
             return
 
         recurso_id = f"REC-{len(self.repositorio.recursos) + 1:03d}"
+        tipo_recurso = self.repositorio.buscar_tipo_recurso(tipo_aporte)
+        periodo = self.repositorio.buscar_periodo_academico("2026-II")
         recurso = Recurso(
             recurso_id,
             titulo,
@@ -181,6 +241,8 @@ class AplicacionConsola:
             tipo_aporte,
             nombre_archivo,
             tamanio_mb,
+            periodo_academico=periodo,
+            tipo_recurso=tipo_recurso,
         )
 
         if self.repositorio.publicar_recurso(recurso):
@@ -192,7 +254,10 @@ class AplicacionConsola:
     def buscar_recursos(self):
         texto = self.entrada("Palabra clave (deje vacío para todos): ").strip()
         codigo_curso = self.entrada("Código de curso (deje vacío para todos): ").strip()
-        resultados = self.repositorio.buscar_recursos(texto, codigo_curso or None)
+        codigo_periodo = self.entrada("Periodo académico (deje vacío para todos): ").strip()
+        tipo = self.entrada("Tipo (Código, Reporte o Examen; deje vacío para todos): ").strip()
+        filtro = FiltroBusqueda(texto, codigo_curso, codigo_periodo, tipo)
+        resultados = self.repositorio.filtrar_recursos(filtro)
         self.mostrar_recursos(resultados)
 
     def mostrar_recursos(self, recursos):
