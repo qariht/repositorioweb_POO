@@ -313,28 +313,62 @@ class ManejadorWeb(BaseHTTPRequestHandler):
         return f"""<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(titulo)} | Repositorio UNSCH</title><style>
-* {{ box-sizing: border-box; }} body {{ margin:0; font-family:Arial,sans-serif; background:#f3f4f6; color:#1f2937; }}
-header {{ background:#173f5f; color:#fff; padding:18px 7%; }} header h1 {{ margin:0; font-size:1.35rem; }}
-nav {{ margin-top:12px; display:flex; gap:14px; flex-wrap:wrap; }} nav a {{ color:#fff; text-decoration:none; font-size:.92rem; }}
-main {{ width:min(1000px, 92%); margin:24px auto 50px; }} .tarjetas {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; }}
-.tarjeta, form, .tabla {{ background:#fff; border:1px solid #d1d5db; border-radius:5px; padding:18px; margin-bottom:18px; box-shadow:0 1px 2px #0000000d; }}
-.tarjeta h3 {{ margin-top:0; color:#173f5f; }} label {{ display:block; margin:10px 0 4px; font-weight:700; font-size:.92rem; }}
-input, select, textarea {{ width:100%; padding:9px; border:1px solid #9ca3af; border-radius:3px; font:inherit; }} textarea {{ min-height:75px; }}
-button, .boton {{ background:#e05a47; color:#fff; border:0; border-radius:3px; padding:10px 14px; cursor:pointer; text-decoration:none; display:inline-block; margin-top:12px; }}
-.secundario {{ background:#173f5f; }} .aviso {{ background:#fff3cd; border:1px solid #f0d98a; padding:11px; border-radius:4px; }}
-table {{ width:100%; border-collapse:collapse; background:#fff; }} th,td {{ border:1px solid #d1d5db; padding:9px; text-align:left; font-size:.9rem; }} th {{ background:#e7eef3; }}
-.etiqueta {{ background:#e7eef3; border-radius:12px; padding:3px 8px; font-size:.8rem; display:inline-block; }} footer {{ text-align:center; color:#6b7280; font-size:.85rem; padding:24px; }}
-</style></head><body><header><h1>Repositorio Web Académico - UNSCH</h1><nav>{navegacion}</nav></header><main>{aviso}{cuerpo}</main><footer>Proyecto final de Programación Orientada a Objetos · Avance 3 - Dany</footer></body></html>"""
+
+:root {{ color-scheme:light; --wine:#650b20; --wine-dark:#440817; --gold:#cfad68; --ink:#292426; --muted:#786d70; --line:#e9e1df; }}
+* {{ box-sizing:border-box; }}
+body {{ margin:0; background:#fcfaf8; color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; line-height:1.6; }}
+a {{ color:var(--wine); text-underline-offset:4px; }}
+header {{ background:var(--wine-dark); border-bottom:3px solid var(--gold); }}
+.header-inner {{ width:min(1120px,92%); min-height:94px; margin:auto; display:flex; align-items:center; justify-content:space-between; gap:24px; }}
+.brand {{ display:flex; align-items:center; gap:16px; text-decoration:none; color:#fff; }}
+.brand img {{ width:84px; height:64px; object-fit:contain; }}
+.brand strong {{ display:block; font-size:1.05rem; font-weight:650; letter-spacing:-.02em; }}
+.brand small {{ display:block; color:#dccbcf; font-size:.75rem; }}
+nav {{ display:flex; flex-wrap:wrap; gap:6px; }}
+nav a {{ color:#f1e9eb; text-decoration:none; padding:9px 12px; border-radius:6px; font-size:.88rem; }}
+nav a:hover,nav a:focus-visible {{ background:#ffffff12; color:#f3d38e; }}
+main {{ width:min(1060px,92%); margin:40px auto 80px; }}
+h2,h3 {{ line-height:1.25; letter-spacing:-.025em; }}
+h2 {{ color:var(--wine); font-size:1.65rem; }}
+h3 {{ font-size:1.1rem; }}
+.hero {{ padding:clamp(32px,6vw,72px) 0 44px; border-bottom:1px solid var(--line); }}
+.eyebrow {{ font-size:.72rem; text-transform:uppercase; font-weight:750; letter-spacing:.14em; color:var(--wine); }}
+.hero h2 {{ font-size:clamp(2.3rem,5vw,3.8rem); font-weight:650; max-width:780px; margin:18px 0; letter-spacing:-.055em; }}
+.hero p {{ max-width:600px; color:var(--muted); font-size:1.06rem; }}
+.tarjetas {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:20px; margin-bottom:28px; }}
+.tarjeta,form,.tabla {{ background:#fff; border:1px solid var(--line); border-radius:10px; padding:24px; margin-bottom:16px; }}
+.tarjeta h3 {{ margin:0 0 10px; color:var(--wine); }}
+.tarjeta p {{ margin:8px 0; }}
+.stats {{ display:flex; flex-wrap:wrap; gap:clamp(24px,6vw,72px); padding:28px 0; border-bottom:1px solid var(--line); }}
+.stats .tarjeta {{ padding:0; margin:0; border:0; background:transparent; }}
+.stats .tarjeta h3 {{ font-size:1.55rem; margin:0; font-weight:650; }}
+.stats .tarjeta p {{ color:var(--muted); font-size:.82rem; margin:2px 0; }}
+.section-heading {{ display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin:40px 0 20px; }}
+.section-heading h2 {{ margin:0; }}
+.section-heading a {{ font-size:.85rem; }}
+label {{ display:block; margin:16px 0 6px; font-size:.9rem; font-weight:600; }}
+input,select,textarea {{ width:100%; padding:12px 14px; border:1px solid #d9cdcf; border-radius:6px; background:#fff; color:var(--ink); font:inherit; }}
+textarea {{ min-height:100px; }}
+input:focus,select:focus,textarea:focus {{ outline:3px solid #cfad684d; border-color:var(--wine); }}
+button,.boton {{ background:var(--wine); color:#fff; padding:11px 19px; border:1px solid transparent; border-radius:6px; display:inline-block; text-decoration:none; font:inherit; font-size:.9rem; font-weight:600; margin-top:12px; cursor:pointer; }}
+button:hover,.boton:hover {{ background:var(--wine-dark); }}
+a:focus-visible,button:focus-visible {{ outline:3px solid var(--gold); outline-offset:3px; }}
+.aviso {{ background:#fbf4e4; border:1px solid #e6d6af; border-radius:6px; padding:14px; }}
+table {{ width:100%; border-collapse:collapse; background:#fff; }}
+th,td {{ padding:12px; border-bottom:1px solid var(--line); text-align:left; font-size:.9rem; }}
+th {{ background:#f5eeee; color:var(--wine); }}
+.etiqueta {{ display:inline-block; background:#f5eeee; color:var(--wine); padding:3px 9px; border-radius:4px; font-size:.75rem; }}
+footer {{ border-top:1px solid var(--line); padding:26px; color:var(--muted); text-align:center; font-size:.78rem; }}
+@media(max-width:680px) {{ .header-inner {{ flex-direction:column; align-items:flex-start; padding:16px 0; gap:12px; }} .brand img {{ width:65px; height:52px; }} nav {{ gap:0; }} nav a {{ padding:8px; font-size:.83rem; }} main {{ margin-top:16px; }} .hero {{ padding-top:30px; }} .stats {{ gap:25px; }} table {{ display:block; overflow-x:auto; }} }}
+</style></head><body><header><div class="header-inner"><a class="brand" href="/"><img src="https://upload.wikimedia.org/wikipedia/commons/8/8e/Logo_UNSCH.png" alt="Logo de la Universidad Nacional de San Cristóbal de Huamanga"><span><strong>Repositorio académico</strong><small>Ingeniería de Sistemas · UNSCH</small></span></a><nav aria-label="Navegación principal">{navegacion}</nav></div></header><main>{aviso}{cuerpo}</main><footer>Proyecto académico de Programación Orientada a Objetos · UNSCH</footer></body></html>"""
 
     def _pagina_inicio(self, usuario, mensaje):
         recursos = [recurso for recurso in self.aplicacion.repositorio.recursos if recurso.visible]
         lista = "".join(self._tarjeta_recurso(recurso, usuario) for recurso in recursos[-4:]) or "<p>Aún no hay recursos publicados.</p>"
         cuerpo = f"""
-<section class="tarjeta"><h2>Avance 3 - Dany</h2><p>Web local simple para demostrar las entidades y restricciones del repositorio académico.</p>
-<p><a class="boton secundario" href="/buscar">Explorar recursos</a></p></section>
-<section class="tarjetas"><div class="tarjeta"><h3>{len(self.aplicacion.repositorio.usuarios)}</h3><p>Usuarios registrados</p></div>
-<div class="tarjeta"><h3>{len(recursos)}</h3><p>Recursos visibles</p></div><div class="tarjeta"><h3>{len(self.aplicacion.repositorio.categorias)}</h3><p>Categorías</p></div></section>
-<h2>Últimos recursos</h2><section class="tarjetas">{lista}</section>"""
+<section class="hero"><span class="eyebrow">Compartimos conocimiento</span><h2>El conocimiento se comparte.</h2><p>Materiales de Ingeniería de Sistemas para aprender, crear y avanzar juntos.</p><a class="boton" href="/buscar">Explorar recursos →</a></section>
+<section class="tarjetas stats" aria-label="Resumen del repositorio"><div class="tarjeta"><h3>{len(self.aplicacion.repositorio.usuarios)}</h3><p>Usuarios registrados</p></div><div class="tarjeta"><h3>{len(recursos)}</h3><p>Recursos visibles</p></div><div class="tarjeta"><h3>{len(self.aplicacion.repositorio.categorias)}</h3><p>Categorías</p></div></section>
+<div class="section-heading"><h2>Últimos recursos</h2><a href="/buscar">Ver todos los recursos →</a></div><section class="tarjetas">{lista}</section>"""
         return self._layout("Inicio", cuerpo, usuario, mensaje)
 
     def _pagina_registro(self, usuario, mensaje):
