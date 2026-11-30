@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Entornos virtuales
+.venv/
+venv/
+env/
+
+# Archivos locales del sistema y editor
+.DS_Store
+.vscode/
+.idea/
+
+# Datos, credenciales y paquetes locales de entrega
+.env
+.env.*
+data/
+uploads/
+entregas/
