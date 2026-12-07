@@ -15,6 +15,9 @@ env/
 .vscode/
 .idea/
 
-# Datos que se generarán en etapas posteriores
-data/*.json
+# Datos, credenciales y paquetes locales de entrega
+.env
+.env.*
+data/
 uploads/
+entregas/

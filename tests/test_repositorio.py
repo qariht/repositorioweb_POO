@@ -17,6 +17,7 @@ from src.repositorio_academico import (
     TipoRecurso,
     Usuario,
 )
+from src.repositorio_academico.estado_repositorio import capturar_estado, restaurar_repositorio
 
 
 class PruebasDeUsuarios(unittest.TestCase):
@@ -60,9 +61,9 @@ class PruebasDeRecursos(unittest.TestCase):
         self.repositorio.registrar_curso(self.curso)
         self.repositorio.registrar_usuario(self.estudiante)
 
-    def crear_recurso(self, nombre_archivo="herencia.py", tamanio_mb=1):
+    def crear_recurso(self, nombre_archivo="herencia.py", tamanio_mb=1, recurso_id="R001"):
         return Recurso(
-            "R001",
+            recurso_id,
             "Guía de herencia",
             "Ejemplo básico de herencia simple.",
             self.estudiante,
@@ -96,6 +97,30 @@ class PruebasDeRecursos(unittest.TestCase):
 
         self.assertEqual(self.repositorio.buscar_recursos(codigo_curso="IS-282"), [recurso])
         self.assertEqual(self.repositorio.buscar_recursos(codigo_curso="IS-999"), [])
+
+    def test_recupera_por_identificador_en_orden_y_filtra_los_ocultos(self):
+        primero = self.crear_recurso(recurso_id="R002")
+        segundo = self.crear_recurso(recurso_id="R001")
+        self.assertTrue(self.repositorio.publicar_recurso(primero))
+        self.assertTrue(self.repositorio.publicar_recurso(segundo))
+        primero.ocultar()
+
+        restaurado = restaurar_repositorio(capturar_estado(self.repositorio))
+        oculto = restaurado.buscar_recurso("R002")
+        visible = restaurado.buscar_recurso("R001")
+        self.assertFalse(oculto.visible)
+        self.assertEqual(restaurado.recursos, (oculto, visible))
+        self.assertEqual(restaurado.buscar_usuario(self.estudiante.usuario_id).recursos_publicados, (oculto, visible))
+        self.assertEqual(restaurado.filtrar_recursos(FiltroBusqueda()), [visible])
+        self.assertIsNone(restaurado.buscar_recurso("R003"))
+
+    def test_historial_rechaza_identificadores_repetidos_antes_de_cargar(self):
+        primero = self.crear_recurso()
+        repetido = self.crear_recurso()
+        with self.assertRaises(ValueError):
+            self.repositorio.cargar_historial((primero, repetido), ())
+        self.assertEqual(self.repositorio.recursos, ())
+        self.assertEqual(self.estudiante.recursos_publicados, ())
 
     def test_filtra_por_periodo_y_tipo_de_recurso(self):
         periodo = PeriodoAcademico("2026-II", date(2026, 9, 7), date(2026, 12, 26))
