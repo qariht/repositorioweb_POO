@@ -44,6 +44,12 @@ El modo local guarda los datos en `data/repositorio.json` y los adjuntos en `upl
 
 Las consultas exactas del repositorio usan diccionarios en memoria. La búsqueda por texto todavía recorre los recursos y cada escritura guarda una copia completa del estado. La versión actual está pensada para una instancia de la web por repositorio.
 
+## Diagramas UML
+
+- [Clases del dominio](docs/uml/dominio.md) con las relaciones entre cuentas, recursos, catálogo y moderación.
+- [Clases de la aplicación web y persistencia](docs/uml/aplicacion-web.md) con el adaptador HTTP y las implementaciones de almacenamiento.
+- [Diseño inicial en PDF](Diagramas%20UML%20-%20Repositorio%20Web.pdf).
+
 ## Requisitos
 
 - Python 3.10 o superior.
@@ -96,4 +102,4 @@ python3 -m unittest discover -s tests -v
 
 1. Completar el perfil, la búsqueda y la ficha del recurso.
 2. Incorporar valoraciones y reportes.
-3. Actualizar el UML y preparar el despliegue de la web.
+3. Preparar el despliegue de la web.
